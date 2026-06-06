@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toodoist Flow - Task Management App with Dark Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Light Mode (Default) */
+        :root {
+            --bg-gradient-start: #667eea;
+            --bg-gradient-end: #764ba2;
+            --header-bg: white;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --card-bg: white;
+            --column-bg: rgba(255,255,255,0.95);
+            --border-color: #e0e0e0;
+            --filter-btn-bg: #e0e0e0;
+            --filter-btn-text: #666;
+            --modal-bg: white;
+            --toast-bg: #333;
+            --toast-text: white;
+            --empty-state-color: #999;
+            --deadline-color: #999;
+            --deadline-urgent: #e74c3c;
+            --priority-high-bg: #fee;
+            --priority-high-text: #e74c3c;
+            --priority-medium-bg: #ffeaa7;
+            --priority-medium-text: #f39c12;
+            --priority-low-bg: #d5f4e6;
+            --priority-low-text: #27ae60;
+            --task-desc-color: #666;
+            --delete-btn-color: #ccc;
+            --delete-btn-hover: #e74c3c;
+        }
+
+        /* Dark Mode */
+        body.dark {
+            --bg-gradient-start: #1a1a2e;
+            --bg-gradient-end: #16213e;
+            --header-bg: #1e1e2f;
+            --text-primary: #e0e0e0;
+            --text-secondary: #aaa;
+            --card-bg: #2d2d3f;
+            --column-bg: rgba(30,30,47,0.95);
+            --border-color: #3a3a4a;
+            --filter-btn-bg: #3a3a4a;
+            --filter-btn-text: #e0e0e0;
+            --modal-bg: #2d2d3f;
+            --toast-bg: #1e1e2f;
+            --toast-text: #e0e0e0;
+            --empty-state-color: #666;
+            --deadline-color: #888;
+            --deadline-urgent: #ff6b6b;
+            --priority-high-bg: #3a1a1a;
+            --priority-high-text: #ff6b6b;
+            --priority-medium-bg: #3a2a1a;
+            --priority-medium-text: #f39c12;
+            --priority-low-bg: #1a2a1a;
+            --priority-low-text: #6bcf7f;
+            --task-desc-color: #aaa;
+            --delete-btn-color: #666;
+            --delete-btn-hover: #ff6b6b;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+            transition: background 0.3s ease;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: var(--header-bg);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: background 0.3s ease;
+        }
+
+        .brand h1 {
+            font-size: 28px;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            transition: color 0.3s ease;
+        }
+
+        .badge {
+            background: var(--filter-btn-bg);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .collab-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--filter-btn-bg);
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            background: #2ecc71;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Dark Mode Toggle Button */
+        .dark-mode-toggle {
+            background: var(--filter-btn-bg);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .dark-mode-toggle:hover {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        /* Action Bar */
+        .action-bar {
+            background: var(--header-bg);
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: background 0.3s ease;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            background: var(--filter-btn-bg);
+            color: var(--filter-btn-text);
+        }
+
+        .filter-btn.active {
+            background: var(--bg-gradient-start);
+            color: white;
+        }
+
+        .new-task-btn {
+            background: var(--bg-gradient-start);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .new-task-btn:hover {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        /* Columns */
+        .columns {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .column {
+            background: var(--column-bg);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: background 0.3s ease;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .col-title {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-primary);
+            transition: color 0.3s ease;
+        }
+
+        .col-count {
+            background: var(--bg-gradient-start);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .task-list {
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Task Card */
+        .task-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: grab;
+            transition: all 0.3s;
+            border-left: 4px solid;
+            position: relative;
+        }
+
+        .task-card:active {
+            cursor: grabbing;
+        }
+
+        .task-card.dragging {
+            opacity: 0.5;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .task-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            color: var(--text-primary);
+            transition: color 0.3s ease;
+        }
+
+        .priority-tag {
+            font-size: 11px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .priority-high {
+            background: var(--priority-high-bg);
+            color: var(--priority-high-text);
+        }
+
+        .priority-medium {
+            background: var(--priority-medium-bg);
+            color: var(--priority-medium-text);
+        }
+
+        .priority-low {
+            background: var(--priority-low-bg);
+            color: var(--priority-low-text);
+        }
+
+        .task-desc {
+            font-size: 13px;
+            color: var(--task-desc-color);
+            margin: 8px 0;
+            line-height: 1.4;
+            transition: color 0.3s ease;
+        }
+
+        .deadline {
+            font-size: 11px;
+            color: var(--deadline-color);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+            transition: color 0.3s ease;
+        }
+
+        .deadline.urgent {
+            color: var(--deadline-urgent);
+            font-weight: 600;
+        }
+
+        .delete-task {
+            background: none;
+            border: none;
+            color: var(--delete-btn-color);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .delete-task:hover {
+            color: var(--delete-btn-hover);
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .modal.open {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: var(--modal-bg);
+            width: 90%;
+            max-width: 500px;
+            border-radius: 20px;
+            padding: 30px;
+            transition: background 0.3s ease;
+        }
+
+        .modal-card h3 {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            transition: color 0.3s ease;
+        }
+
+        .modal-card input,
+        .modal-card textarea,
+        .modal-card select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 14px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .modal-card input:focus,
+        .modal-card textarea:focus,
+        .modal-card select:focus {
+            outline: none;
+            border-color: var(--bg-gradient-start);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-primary {
+            background: var(--bg-gradient-start);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: var(--filter-btn-bg);
+            color: var(--text-primary);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--toast-bg);
+            color: var(--toast-text);
+            padding: 12px 20px;
+            border-radius: 10px;
+            z-index: 1100;
+            animation: slideIn 0.3s ease;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--empty-state-color);
+            transition: color 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .columns {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="brand">
+                <h1><i class="fas fa-check-circle"></i> Toodoist Flow</h1>
+                <div class="badge"><i class="fas fa-arrows-alt"></i> drag & drop · realtime sync</div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="dark-mode-toggle" id="darkModeToggle">
+                    <i class="fas fa-moon"></i> Dark Mode
+                </button>
+                <div class="collab-status">
+                    <span class="online-dot"></span>
+                    <span><i class="fas fa-users"></i> 3 collaborators online</span>
+                    <span>⚡ live updates</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <div class="filter-group">
+                <button class="filter-btn active" data-filter="all">📋 All tasks</button>
+                <button class="filter-btn" data-filter="high">🔴 High</button>
+                <button class="filter-btn" data-filter="medium">🟠 Medium</button>
+                <button class="filter-btn" data-filter="low">🟢 Low</button>
+            </div>
+            <button class="new-task-btn" id="openModalBtn">
+                <i class="fas fa-plus"></i> New task
+            </button>
+        </div>
+
+        <!-- Columns -->
+        <div class="columns">
+            <!-- To Do Column -->
+            <div class="column">
+                <div class="column-header">
+                    <span class="col-title"><i class="far fa-circle"></i> To Do</span>
+                    <span class="col-count" id="todoCount">0</span>
+                </div>
+                <div class="task-list" id="todoList" data-status="todo"></div>
+            </div>
+
+            <!-- In Progress Column -->
+            <div class="column">
+                <div class="column-header">
+                    <span class="col-title"><i class="fas fa-spinner"></i> In Progress</span>
+                    <span class="col-count" id="progressCount">0</span>
+                </div>
+                <div class="task-list" id="progressList" data-status="in-progress"></div>
+            </div>
+
+            <!-- Done Column -->
+            <div class="column">
+                <div class="column-header">
+                    <span class="col-title"><i class="fas fa-check-circle"></i> Done</span>
+                    <span class="col-count" id="doneCount">0</span>
+                </div>
+                <div class="task-list" id="doneList" data-status="done"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="taskModal" class="modal">
+        <div class="modal-card">
+            <h3>✏️ Create new task</h3>
+            <input type="text" id="taskTitle" placeholder="Task title *">
+            <textarea id="taskDesc" rows="3" placeholder="Description (optional)"></textarea>
+            <select id="taskPriority">
+                <option value="low">🟢 Low Priority</option>
+                <option value="medium" selected>🟠 Medium Priority</option>
+                <option value="high">🔴 High Priority</option>
+            </select>
+            <input type="datetime-local" id="taskDeadline">
+            <div class="modal-actions">
+                <button class="btn-primary" id="saveTaskBtn">Add task</button>
+                <button class="btn-secondary" id="closeModalBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dark Mode Management
+        function initDarkMode() {
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const isDarkMode = localStorage.getItem('darkMode') === 'true';
+            
+            if (isDarkMode) {
+                document.body.classList.add('dark');
+                darkModeToggle.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+            }
+            
+            darkModeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark');
+                const isDark = document.body.classList.contains('dark');
+                localStorage.setItem('darkMode', isDark);
+                darkModeToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i> Light Mode' : '<i class="fas fa-moon"></i> Dark Mode';
+                showToast(isDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled');
+            });
+        }
+
+        // Task data
+        let tasks = [
+            {
+                id: "1",
+                title: "Design Dashboard",
+                description: "Create a beautiful dashboard with charts and analytics",
+                priority: "high",
+                deadline: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
+                status: "todo"
+            },
+            {
+                id: "2",
+                title: "Implement Drag & Drop",
+                description: "Add drag and drop functionality for task management",
+                priority: "medium",
+                deadline: new Date(Date.now() + 172800000).toISOString().slice(0, 16),
+                status: "in-progress"
+            },
+            {
+                id: "3",
+                title: "Write Documentation",
+                description: "Create user guide and API documentation",
+                priority: "low",
+                deadline: new Date(Date.now() + 604800000).toISOString().slice(0, 16),
+                status: "todo"
+            },
+            {
+                id: "4",
+                title: "Deploy to Production",
+                description: "Deploy the app to the production server",
+                priority: "high",
+                deadline: new Date(Date.now() + 3600000).toISOString().slice(0, 16),
+                status: "done"
+            }
+        ];
+
+        let currentFilter = "all";
+        let draggedItem = null;
+
+        // Helper functions
+        function generateId() {
+            return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function showToast(message) {
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) existingToast.remove();
+
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas fa-bell"></i> ${message}`;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('toodoist_tasks', JSON.stringify(tasks));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('toodoist_tasks');
+            if (saved) {
+                tasks = JSON.parse(saved);
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function isDeadlineUrgent(dateStr) {
+            if (!dateStr) return false;
+            const deadline = new Date(dateStr);
+            const now = new Date();
+            const hoursLeft = (deadline - now) / (1000 * 60 * 60);
+            return hoursLeft <= 24 && hoursLeft > 0;
+        }
+
+        function getTasksForColumn(status) {
+            let filtered = tasks.filter(task => task.status === status);
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(task => task.priority === currentFilter);
+            }
+            return filtered;
+        }
+
+        function renderColumn(status) {
+            const container = document.getElementById(`${status}List`);
+            if (!container) return;
+
+            const columnTasks = getTasksForColumn(status);
+            
+            // Update count
+            const countId = status === 'todo' ? 'todoCount' : (status === 'in-progress' ? 'progressCount' : 'doneCount');
+            document.getElementById(countId).textContent = columnTasks.length;
+
+            if (columnTasks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><br>No tasks</div>';
+                return;
+            }
+
+            container.innerHTML = columnTasks.map(task => `
+                <div class="task-card" draggable="true" data-id="${task.id}" style="border-left-color: ${task.priority === 'high' ? '#e74c3c' : task.priority === 'medium' ? '#f39c12' : '#27ae60'}">
+                    <div class="task-title">
+                        <span><strong>${escapeHtml(task.title)}</strong></span>
+                        <span class="priority-tag priority-${task.priority}">${task.priority.toUpperCase()}</span>
+                    </div>
+                    ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ''}
+                    ${task.deadline ? `
+                        <div class="deadline ${isDeadlineUrgent(task.deadline) ? 'urgent' : ''}">
+                            <i class="far fa-calendar-alt"></i> ${formatDate(task.deadline)}
+                        </div>
+                    ` : ''}
+                    <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                        <button class="delete-task" data-id="${task.id}">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add event listeners to new cards
+            container.querySelectorAll('.task-card').forEach(card => {
+                card.addEventListener('dragstart', handleDragStart);
+                card.addEventListener('dragend', handleDragEnd);
+                
+                const deleteBtn = card.querySelector('.delete-task');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = deleteBtn.getAttribute('data-id');
+                    deleteTask(id);
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function renderAllColumns() {
+            renderColumn('todo');
+            renderColumn('in-progress');
+            renderColumn('done');
+            saveToLocalStorage();
+        }
+
+        function addTask(title, description, priority, deadline) {
+            if (!title.trim()) {
+                showToast('Please enter a task title');
+                return false;
+            }
+
+            const newTask = {
+                id: generateId(),
+                title: title.trim(),
+                description: description || '',
+                priority: priority,
+                deadline: deadline || '',
+                status: 'todo'
+            };
+
+            tasks.push(newTask);
+            renderAllColumns();
+            showToast(`✅ Task "${title}" added successfully`);
+            return true;
+        }
+
+        function deleteTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (confirm(`Delete "${task.title}"?`)) {
+                tasks = tasks.filter(t => t.id !== id);
+                renderAllColumns();
+                showToast(`🗑️ Task deleted`);
+            }
+        }
+
+        function updateTaskStatus(id, newStatus) {
+            const task = tasks.find(t => t.id === id);
+            if (task && task.status !== newStatus) {
+                task.status = newStatus;
+                renderAllColumns();
+                showToast(`📌 "${task.title}" moved to ${newStatus.replace('-', ' ')}`);
+            }
+        }
+
+        // Drag and Drop
+        function handleDragStart(e) {
+            draggedItem = e.target.closest('.task-card');
+            if (!draggedItem) return;
+            e.dataTransfer.setData('text/plain', draggedItem.getAttribute('data-id'));
+            e.dataTransfer.effectAllowed = 'move';
+            draggedItem.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            if (draggedItem) draggedItem.classList.remove('dragging');
+            draggedItem = null;
+            document.querySelectorAll('.task-list').forEach(list => {
+                list.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const targetList = e.target.closest('.task-list');
+            if (!targetList) return;
+
+            const taskId = e.dataTransfer.getData('text/plain');
+            if (!taskId) return;
+
+            const newStatus = targetList.getAttribute('data-status');
+            updateTaskStatus(taskId, newStatus);
+        }
+
+        // Filter
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.getAttribute('data-filter') === filter) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            renderAllColumns();
+        }
+
+        // Modal
+        function openModal() {
+            document.getElementById('taskModal').classList.add('open');
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDesc').value = '';
+            document.getElementById('taskPriority').value = 'medium';
+            document.getElementById('taskDeadline').value = '';
+        }
+
+        function closeModal() {
+            document.getElementById('taskModal').classList.remove('open');
+        }
+
+        function handleSaveTask() {
+            const title = document.getElementById('taskTitle').value;
+            const desc = document.getElementById('taskDesc').value;
+            const priority = document.getElementById('taskPriority').value;
+            const deadline = document.getElementById('taskDeadline').value;
+
+            if (addTask(title, desc, priority, deadline)) {
+                closeModal();
+            }
+        }
+
+        // Check deadlines
+        function checkDeadlines() {
+            const now = new Date();
+            tasks.forEach(task => {
+                if (task.deadline && task.status !== 'done') {
+                    const deadline = new Date(task.deadline);
+                    const hoursLeft = (deadline - now) / (1000 * 60 * 60);
+                    if (hoursLeft <= 24 && hoursLeft > 0 && !task._notified) {
+                        task._notified = true;
+                        showToast(`⚠️ Deadline soon: "${task.title}" due in ${Math.ceil(hoursLeft)} hours`);
+                    }
+                }
+            });
+        }
+
+        // Initialize
+        function init() {
+            initDarkMode();
+            loadFromLocalStorage();
+            renderAllColumns();
+
+            // Setup event listeners
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => setFilter(btn.getAttribute('data-filter')));
+            });
+
+            document.getElementById('openModalBtn').addEventListener('click', openModal);
+            document.getElementById('saveTaskBtn').addEventListener('click', handleSaveTask);
+            document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+
+            // Close modal when clicking outside
+            document.getElementById('taskModal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('taskModal')) closeModal();
+            });
+
+            // Setup drag and drop
+            document.querySelectorAll('.task-list').forEach(list => {
+                list.addEventListener('dragover', handleDragOver);
+                list.addEventListener('drop', handleDrop);
+            });
+
+            // Check deadlines every minute
+            setInterval(checkDeadlines, 60000);
+            checkDeadlines();
+
+            showToast('🎉 Welcome to Toodoist Flow!');
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
